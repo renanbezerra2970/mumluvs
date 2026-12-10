@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MumLuvs · uma canção com o nome do seu amor</title>
+<meta name="description" content="Digite o nome do seu bebê e ouça a canção feita para ele. Presente grátis da MumLuvs.">
+<meta property="og:title" content="MumLuvs · uma canção com o nome do seu amor">
+<meta property="og:description" content="Digite o nome e ouça a canção. Presente grátis.">
+<meta property="og:image" content="/turma.jpg">
+<meta name="theme-color" content="#fff4e4">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♡</text></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+ <a class="logo" href="/" data-ir="inicio">mum<span>♡</span>luvs</a>
+ <a class="link" href="/#pedidos" data-ir="pedidos">Meus pedidos</a>
+</header>
+
+<main>
+ <!-- 1. the question -->
+ <section id="v-inicio" class="hero">
+  <div class="pop">
+   <h1>Uma canção com o nome do seu amor</h1>
+   <p class="lead">Digite o nome do seu bebê. Se a canção dele já existe, ela é sua, de presente.</p>
+   <form class="ask" id="f-nome" autocomplete="off">
+    <label for="nome" class="sr" style="position:absolute;left:-9999px">Nome do bebê</label>
+    <input id="nome" class="big-in" placeholder="Ex.: Helena" maxlength="40" required>
+    <button class="btn" type="submit">Ouvir a canção</button>
+   </form>
+   <p class="small" style="margin-top:14px">Já temos canções para:</p>
+   <div class="chips" id="chips"></div>
+  </div>
+  <figure class="photo bob" style="margin:0"><span class="tape"></span><img src="/turma.jpg" alt="Seis crianças de papel acenando juntas" width="1200" height="760"></figure>
+ </section>
+
+ <!-- 2. the gift -->
+ <section id="v-presente" class="view" hidden>
+  <div class="sheet pop gift">
+   <div class="media" id="midia"></div>
+   <div>
+    <p class="titulo-para">Um presente da MumLuvs</p>
+    <h2 id="p-titulo"></h2>
+    <p id="p-texto"></p>
+    <audio id="audio" controls preload="none"></audio>
+    <div class="row">
+     <a class="btn" id="b-baixar" download>Baixar a canção</a>
+     <button type="button" class="btn alt" id="b-compartilhar">Enviar para alguém</button>
+    </div>
+    <div class="oferta">
+     <b>Quer a versão completa, sem marca d'água?</b>
+     <p>A canção inteira em vídeo, vertical (para os stories) e horizontal (para a TV), pronta em até 48 horas depois do pagamento.</p>
+     <div class="row" style="margin-top:6px"><span class="preco">R$ 100</span><button type="button" class="btn" id="b-quero">Quero a versão completa</button></div>
+    </div>
+    <details class="doar" id="doar">
+     <summary>Gostou do presente? Se quiser, contribua com qualquer valor ♡</summary>
+     <p class="small">É opcional, e ajuda a gente a fazer mais canções para mais nomes.</p>
+     <div class="pix" id="pix-doar"></div>
+    </details>
+   </div>
+  </div>
+ </section>
+
+ <!-- 3. did you mean -->
+ <section id="v-sugestao" class="view" hidden>
+  <div class="sheet pop" style="max-width:640px;margin:0 auto;text-align:center">
+   <h2>Você quis dizer <span id="s-nome"></span>?</h2>
+   <p>Temos uma canção para <b id="s-nome2"></b>. Se é assim que se escreve o nome, ela é sua.</p>
+   <div class="row" style="justify-content:center"><button type="button" class="btn" id="s-sim">Sim, é esse</button><button type="button" class="btn alt" id="s-nao">Não, é outro nome</button></div>
+  </div>
+ </section>
+
+ <!-- 4. not yet -->
+ <section id="v-falta" class="view" hidden>
+  <div class="sheet pop" style="max-width:720px;margin:0 auto">
+   <h2>A canção de <span id="f-nome1"></span> ainda não existe</h2>
+   <p>Mas pode existir. Duas formas:</p>
+   <div class="oferta" style="background:var(--rose)">
+    <b>Encomendar agora</b>
+    <p>Uma canção única com o nome de <span id="f-nome2"></span>, com vídeo vertical e horizontal, pronta em até 48 horas depois do pagamento.</p>
+    <div class="row" style="margin-top:6px"><span class="preco">R$ 100</span><button type="button" class="btn" id="f-encomendar">Encomendar</button></div>
+   </div>
+   <div class="oferta" style="background:var(--mint)">
+    <b>Pedir no catálogo grátis</b>
+    <p>Os nomes mais pedidos ganham canção primeiro, de presente. Siga <a href="https://www.instagram.com/mum_luvs/" target="_blank" rel="noopener">@mum_luvs</a> para ver quando sair.</p>
+    <div class="row" style="margin-top:6px"><button type="button" class="btn alt" id="f-pedir">Pedir a canção de <span id="f-nome3"></span></button><span class="msg ok" id="f-ok" role="status"></span></div>
+   </div>
+  </div>
+ </section>
+
+ <!-- 5. order -->
+ <section id="v-encomenda" class="view" hidden>
+  <div class="sheet pop" style="max-width:820px;margin:0 auto">
+   <h2>Encomendar uma canção</h2>
+   <p>Conte pra gente sobre quem vai ganhar a canção. A letra é escrita só para essa pessoa.</p>
+   <form id="f-pedido" class="form" novalidate>
+    <div><label for="e-hom">Nome de quem vai ganhar</label><input id="e-hom" maxlength="60" required></div>
+    <div><label for="e-oca">Ocasião</label><select id="e-oca"><option>Nascimento / chegada</option><option>Chá revelação</option><option>Mesversário</option><option>Aniversário</option><option>Batizado</option><option>Dia das mães / dos pais</option><option>Outra</option></select></div>
+    <div><label for="e-idade">Idade (ou semanas de gestação)</label><input id="e-idade" maxlength="30" placeholder="Ex.: 32 semanas, 1 ano"></div>
+    <div><label for="e-ritmo">Ritmo</label><select id="e-ritmo"><option>Canção de ninar (suave)</option><option>Pop acústico</option><option>MPB</option><option>Infantil alegre</option><option>Gospel / louvor</option><option>Sertanejo leve</option><option>Deixo com vocês</option></select></div>
+    <div class="full"><label for="e-tema">Tema do vídeo</label><input id="e-tema" maxlength="200" placeholder="Ex.: safari, fundo do mar, céu estrelado, jardim"></div>
+    <div class="full"><label for="e-obs">Algo especial para a letra? <span class="small">(opcional)</span></label><textarea id="e-obs" maxlength="1000" placeholder="Apelidos, irmãos, o bichinho de estimação, uma frase da família…"></textarea></div>
+    <div class="full"><h3 style="margin-top:22px">Seus dados</h3><p class="small">São usados para você acompanhar o pedido em "Meus pedidos" e para falarmos com você. Nada além disso.</p></div>
+    <div class="full"><label for="e-cli">Seu nome</label><input id="e-cli" maxlength="80" autocomplete="name" required></div>
+    <div><label for="e-cpf">CPF</label><input id="e-cpf" inputmode="numeric" placeholder="000.000.000-00" required></div>
+    <div><label for="e-tel">WhatsApp</label><input id="e-tel" inputmode="tel" autocomplete="tel" placeholder="(85) 90000-0000" required></div>
+    <label class="check full"><input type="checkbox" id="e-ok" required><span>Concordo que a MumLuvs guarde esses dados para fazer e entregar o meu pedido, de acordo com a LGPD. O CPF é guardado de forma cifrada e serve só para eu acessar meus pedidos.</span></label>
+    <div class="full row"><button class="btn" type="submit" id="e-enviar">Fazer o pedido · R$ 100</button><span class="msg erro" id="e-msg" role="alert"></span></div>
+   </form>
+  </div>
+ </section>
+
+ <!-- 6. pay -->
+ <section id="v-pagar" class="view" hidden>
+  <div class="sheet pop" style="max-width:820px;margin:0 auto">
+   <p class="titulo-para">Pedido nº <span id="g-num"></span> recebido</p>
+   <h2>Falta só o Pix</h2>
+   <ol class="passos">
+    <li><div><b>Pague R$ 100 pelo Pix</b><div class="pix" id="pix-pedido"></div></div></li>
+    <li><div><b>Mande o comprovante no nosso WhatsApp</b><p>A mensagem já vai pronta, é só anexar o comprovante.</p><a class="btn wa" id="g-wa" target="_blank" rel="noopener">Enviar comprovante no WhatsApp</a></div></li>
+    <li><div><b>Acompanhe em "Meus pedidos"</b><p>Assim que confirmarmos o pagamento, o prazo de 48 horas começa. O link dos vídeos aparece em <a href="/#pedidos" data-ir="pedidos">Meus pedidos</a>, com seu nome, CPF e WhatsApp.</p></div></li>
+   </ol>
+  </div>
+ </section>
+
+ <!-- 7. my orders -->
+ <section id="v-pedidos" class="view" hidden>
+  <div class="sheet pop" style="max-width:720px;margin:0 auto">
+   <h2>Meus pedidos</h2>
+   <form id="f-meus" novalidate>
+    <label for="m-nome">Seu nome</label><input id="m-nome" autocomplete="name" required>
+    <div class="form"><div><label for="m-cpf">CPF</label><input id="m-cpf" inputmode="numeric" required></div><div><label for="m-tel">WhatsApp</label><input id="m-tel" inputmode="tel" required></div></div>
+    <div class="row"><button class="btn" type="submit">Ver meus pedidos</button><span class="msg erro" id="m-msg" role="alert"></span></div>
+   </form>
+   <div id="m-lista"></div>
+  </div>
+ </section>
+</main>
+
+<footer>
+ <span>mum♡luvs · canções com o nome do seu amor</span>
+ <span><a href="https://www.instagram.com/mum_luvs/" target="_blank" rel="noopener">@mum_luvs</a></span>
+</footer>
+
+<script src="/config.js"></script>
+<script src="/qrcode.js"></script>
+<script src="/lib.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

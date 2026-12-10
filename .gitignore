@@ -1,0 +1,4 @@
+.senha_admin.txt
+node_modules
+.vercel
+.env*

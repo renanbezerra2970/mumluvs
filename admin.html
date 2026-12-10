@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>MumLuvs · admin</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><a class="logo" href="/">mum<span>♡</span>luvs <small class="small">admin</small></a><button type="button" class="link" id="sair" hidden>Sair</button></header>
+<main>
+ <section id="login" class="sheet pop" style="max-width:460px;margin:30px auto">
+  <h2>Entrar</h2>
+  <form id="f-login"><label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
+   <div class="row"><button class="btn">Entrar</button><span class="msg erro" id="l-msg" role="alert"></span></div></form>
+ </section>
+
+ <section id="painel" hidden>
+  <div class="tabs" role="tablist">
+   <button class="btn alt" role="tab" data-t="pedidos" aria-selected="true">Pedidos</button>
+   <button class="btn alt" role="tab" data-t="numeros" aria-selected="false">Números</button>
+   <button class="btn alt" role="tab" data-t="catalogo" aria-selected="false">Catálogo</button>
+  </div>
+
+  <div id="t-pedidos" class="sheet">
+   <div class="row" style="margin-top:0;justify-content:space-between"><h2 style="margin:0">Pedidos</h2>
+    <label class="check" style="margin:0"><input type="checkbox" id="so-abertos" checked><span>Só os não entregues</span></label></div>
+   <div id="lista-pedidos"></div>
+  </div>
+
+  <div id="t-numeros" class="sheet" hidden>
+   <h2>Últimos 30 dias</h2>
+   <h3>Funil por origem</h3><div class="tbl" id="n-eventos"></div>
+   <h3 style="margin-top:24px">Nomes mais buscados</h3><div class="chips" id="n-nomes"></div>
+   <h3 style="margin-top:24px">Fila do catálogo (pedidos grátis)</h3><div class="tbl" id="n-fila"></div>
+  </div>
+
+  <div id="t-catalogo" class="sheet" hidden>
+   <h2>Adicionar ou trocar uma canção</h2>
+   <p class="small">Suba o mp3 (128 kbps) e o vídeo curto 480p com marca d'água no bucket <b>mumluvs</b> do Supabase e cole os links aqui.</p>
+   <form id="f-mus" class="form">
+    <div><label for="c-nome">Nome</label><input id="c-nome" required></div>
+    <div><label for="c-gen">Gênero</label><select id="c-gen"><option value="f">Menina (Para sua…)</option><option value="m">Menino (Para seu…)</option></select></div>
+    <div class="full"><label for="c-audio">Link do mp3</label><input id="c-audio" required placeholder="https://…/mumluvs/musicas/Nome.mp3"></div>
+    <div class="full"><label for="c-video">Link do vídeo 480p (opcional)</label><input id="c-video" placeholder="https://…/mumluvs/videos/Nome_480.mp4"></div>
+    <label class="check full"><input type="checkbox" id="c-ativo" checked><span>Aparece no site</span></label>
+    <div class="full row"><button class="btn">Salvar canção</button><span class="msg" id="c-msg" role="status"></span></div>
+   </form>
+   <h2 style="margin-top:34px">Trocar a senha</h2>
+   <form id="f-senha" class="form"><div><label for="nova">Nova senha (10+ caracteres)</label><input id="nova" type="password" autocomplete="new-password" minlength="10" required></div>
+    <div class="full row"><button class="btn alt">Trocar senha</button><span class="msg" id="sn-msg" role="status"></span></div></form>
+  </div>
+ </section>
+</main>
+<script src="/config.js"></script>
+<script src="/lib.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let SENHA = sessionStorage.getItem('mum_adm') || '';
+const ST = [['aguardando_pagamento', 'Aguardando pagamento'], ['pago', 'Pago'], ['em_producao', 'Em produção'], ['pronto', 'Pronto'], ['cancelado', 'Cancelado']];
+const td = (tr, txt) => { const c = document.createElement('td'); c.textContent = txt == null ? '' : txt; tr.appendChild(c); return c; };
+
+async function entrar() {
+  try { await carregarPedidos(); $('login').hidden = true; $('painel').hidden = false; $('sair').hidden = false; sessionStorage.setItem('mum_adm', SENHA); }
+  catch { SENHA = ''; sessionStorage.removeItem('mum_adm'); $('l-msg').textContent = 'Senha incorreta.'; }
+}
+$('f-login').addEventListener('submit', e => { e.preventDefault(); $('l-msg').textContent = ''; SENHA = $('senha').value; entrar(); });
+$('sair').onclick = () => { sessionStorage.removeItem('mum_adm'); location.reload(); };
+document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-t]').forEach(x => { x.setAttribute('aria-selected', x === b); $('t-' + x.dataset.t).hidden = x !== b; });
+  if (b.dataset.t === 'numeros') carregarNumeros();
+}));
+
+async function carregarPedidos() {
+  const r = await rpc('mumluvs_admin_pedidos', { p_senha: SENHA });
+  const L = $('lista-pedidos'); L.innerHTML = '';
+  const lista = $('so-abertos').checked ? r.filter(x => !['pronto', 'cancelado'].includes(x.status)) : r;
+  if (!lista.length) { L.innerHTML = '<p class="small">Nenhum pedido aqui.</p>'; return; }
+  lista.forEach(x => {
+    const d = document.createElement('div'); d.className = 'pedido';
+    const h = document.createElement('h3'); h.textContent = `Nº ${x.id} · ${x.homenageado} · ${x.ocasiao}`; d.appendChild(h);
+    const info = document.createElement('p'); info.className = 'small';
+    info.textContent = `${new Date(x.criado_em).toLocaleString('pt-BR')} · ${x.cliente_nome} · CPF final ${x.cpf_fim} · ${x.telefone} · origem ${x.origem || '(direto)'}`;
+    d.appendChild(info);
+    const det = document.createElement('p'); det.textContent = [x.idade && 'Idade: ' + x.idade, x.ritmo && 'Ritmo: ' + x.ritmo, x.tema && 'Tema: ' + x.tema].filter(Boolean).join(' · '); d.appendChild(det);
+    if (x.observacoes) { const o = document.createElement('p'); o.textContent = 'Obs.: ' + x.observacoes; d.appendChild(o); }
+    const f = document.createElement('div'); f.className = 'form';
+    const s1 = document.createElement('div'); const sel = document.createElement('select'); ST.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; o.selected = v === x.status; sel.appendChild(o); });
+    const l1 = document.createElement('label'); l1.textContent = 'Status'; s1.append(l1, sel);
+    const s2 = document.createElement('div'); const inp = document.createElement('input'); inp.placeholder = 'https://drive.google.com/…'; inp.value = x.drive_url || '';
+    const l2 = document.createElement('label'); l2.textContent = 'Link da pasta no Drive'; s2.append(l2, inp);
+    f.append(s1, s2); d.appendChild(f);
+    const row = document.createElement('div'); row.className = 'row';
+    const pagar = document.createElement('button'); pagar.className = 'btn'; pagar.type = 'button'; pagar.textContent = x.status === 'aguardando_pagamento' ? 'Marcar como pago e salvar' : 'Salvar';
+    const ok = document.createElement('span'); ok.className = 'msg ok';
+    pagar.onclick = async () => {
+      if (x.status === 'aguardando_pagamento' && sel.value === 'aguardando_pagamento') sel.value = 'pago';
+      try { await rpc('mumluvs_admin_atualizar', { p_senha: SENHA, p_id: x.id, p_status: sel.value, p_drive_url: inp.value.trim() }); x.status = sel.value; ok.textContent = 'Salvo ✓'; pagar.textContent = 'Salvar'; }
+      catch (e) { ok.textContent = e.code === 'link_invalido' ? 'O link precisa começar com https://' : 'Não salvou.'; }
+    };
+    const w = document.createElement('a'); w.className = 'btn wa'; w.target = '_blank'; w.rel = 'noopener'; w.textContent = 'Avisar no WhatsApp';
+    w.onclick = () => { w.href = `https://wa.me/55${x.telefone.replace(/^55/, '')}?text=${encodeURIComponent(sel.value === 'pronto'
+      ? `Oi, ${x.cliente_nome.split(' ')[0]}! A canção de ${x.homenageado} está pronta ♡ Os vídeos estão em "Meus pedidos": ${location.origin}/#pedidos`
+      : `Oi, ${x.cliente_nome.split(' ')[0]}! Recebemos o pagamento do pedido nº ${x.id} (canção para ${x.homenageado}). Em até 48 horas os vídeos aparecem em ${location.origin}/#pedidos ♡`)}`; };
+    row.append(pagar, w, ok); d.appendChild(row);
+    L.appendChild(d);
+  });
+}
+$('so-abertos').addEventListener('change', () => carregarPedidos());
+
+async function carregarNumeros() {
+  const r = await rpc('mumluvs_admin_resumo', { p_senha: SENHA });
+  const ord = ['visita', 'busca', 'presente', 'sugestao', 'nao_encontrou', 'play', 'play_video', 'download', 'compartilhar', 'pedir_catalogo', 'encomenda_abrir', 'encomenda_criada', 'pix_copiar', 'whatsapp', 'doar_abrir', 'doar_copiar', 'meus_pedidos'];
+  const origens = [...new Set(r.eventos.map(e => e.origem))];
+  const t = document.createElement('table'); const hr = document.createElement('tr'); ['Evento', ...origens].forEach(x => { const th = document.createElement('th'); th.textContent = x; hr.appendChild(th); });
+  t.appendChild(hr);
+  ord.forEach(ev => { const tr = document.createElement('tr'); td(tr, ev); origens.forEach(o => td(tr, (r.eventos.find(e => e.evento === ev && e.origem === o) || {}).n || '')); t.appendChild(tr); });
+  $('n-eventos').replaceChildren(t);
+  $('n-nomes').replaceChildren(...r.nomes.map(n => { const s = document.createElement('span'); s.className = 'chip'; s.textContent = `${n.nome} · ${n.n}`; return s; }));
+  const f = document.createElement('table'); f.innerHTML = '<tr><th>Nome</th><th>Pedidos</th><th>Último</th></tr>';
+  r.fila.forEach(x => { const tr = document.createElement('tr'); td(tr, x.nome); td(tr, x.vezes); td(tr, new Date(x.ultimo).toLocaleDateString('pt-BR')); f.appendChild(tr); });
+  $('n-fila').replaceChildren(f);
+}
+
+$('f-mus').addEventListener('submit', async e => {
+  e.preventDefault(); const m = $('c-msg');
+  try { await rpc('mumluvs_admin_musica', { p_senha: SENHA, p_nome: bonito($('c-nome').value), p_genero: $('c-gen').value, p_audio: $('c-audio').value.trim(), p_video: $('c-video').value.trim(), p_ativo: $('c-ativo').checked }); m.className = 'msg ok'; m.textContent = 'Salvo ✓'; }
+  catch { m.className = 'msg erro'; m.textContent = 'Não salvou.'; }
+});
+$('f-senha').addEventListener('submit', async e => {
+  e.preventDefault(); const m = $('sn-msg');
+  try { await rpc('mumluvs_admin_trocar_senha', { p_senha: SENHA, p_nova: $('nova').value }); SENHA = $('nova').value; sessionStorage.setItem('mum_adm', SENHA); m.className = 'msg ok'; m.textContent = 'Senha trocada ✓'; $('nova').value = ''; }
+  catch { m.className = 'msg erro'; m.textContent = 'Não trocou (mínimo 10 caracteres).'; }
+});
+if (SENHA) entrar();
+</script>
+</body>
+</html>
