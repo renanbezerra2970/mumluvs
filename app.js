@@ -1,6 +1,6 @@
 /* MumLuvs public site: name → gift, suggestion, order, Pix, my orders. */
 const $ = id => document.getElementById(id);
-const VIEWS = ['inicio', 'presente', 'sugestao', 'falta', 'encomenda', 'pagar', 'pedidos'];
+const VIEWS = ['inicio', 'presente', 'sugestao', 'falta', 'completa', 'encomenda', 'pagar', 'pedidos'];
 let CATALOGO = [], atual = null, digitado = '';
 
 function mostrar(v) {
@@ -60,7 +60,7 @@ function presente(m) {
     try { const blob = await (await fetch(m.audio_url)).blob(); const u = URL.createObjectURL(blob); const t = document.createElement('a'); t.href = u; t.download = `MumLuvs - ${m.nome}.mp3`; document.body.appendChild(t); t.click(); t.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
     catch { location.href = m.audio_url; }
   };
-  $('doar').open = false; $('pix-doar').innerHTML = '';
+  montarPix($('pix-doar'), 0, 'DOACAO', 'doar_copiar');
   history.pushState({ v: 'presente' }, '', '/' + encodeURIComponent(m.nome.toLowerCase().replace(/\s+/g, '-')) + location.search);
   mostrar('presente');
 }
@@ -71,8 +71,28 @@ $('b-compartilhar').addEventListener('click', async () => {
   if (navigator.share) { try { await navigator.share({ title: 'MumLuvs', text: txt, url }); } catch { } }
   else location.href = 'https://wa.me/?text=' + encodeURIComponent(txt + ' ' + url);
 });
-$('doar').addEventListener('toggle', () => { if ($('doar').open && !$('pix-doar').innerHTML) { montarPix($('pix-doar'), 0, 'DOACAO', 'doar_copiar'); evento('doar_abrir', atual && atual.nome); } });
-$('b-quero').addEventListener('click', () => encomendar(atual.nome, 'presente'));
+$('b-quero').addEventListener('click', () => completa(atual));
+
+/* ---------- full version of a catalogue song ---------- */
+function completa(m) {
+  $('k-titulo').textContent = para(m); $('k-msg').textContent = '';
+  evento('completa_abrir', m.nome);
+  history.pushState({ v: 'completa' }, '', '/#completa'); mostrar('completa');
+}
+$('k-outras').addEventListener('click', () => encomendar('', 'completa'));
+$('f-completa').addEventListener('submit', async e => {
+  e.preventDefault(); const msg = $('k-msg'); msg.textContent = '';
+  const p = { homenageado: atual.nome, ocasiao: 'Versão completa (catálogo)', ritmo: 'Canção do catálogo', observacoes: $('k-obs').value.trim(),
+    cliente_nome: $('k-cli').value.trim(), cpf: $('k-cpf').value, telefone: $('k-tel').value, origem: ORIGEM };
+  if (!p.cliente_nome) return (msg.textContent = 'Falta o seu nome.', $('k-cli').focus());
+  if (!cpfValido(p.cpf)) return (msg.textContent = 'Confira o CPF.', $('k-cpf').focus());
+  if (digitos(p.telefone).length < 10) return (msg.textContent = 'Confira o WhatsApp, com DDD.', $('k-tel').focus());
+  if (!$('k-ok').checked) return (msg.textContent = 'Marque a concordância com o uso dos dados.', $('k-ok').focus());
+  const b = $('k-enviar'); b.disabled = true; b.textContent = 'Enviando…';
+  try { const n = await rpc('mumluvs_criar_pedido', { p }); evento('encomenda_criada', p.homenageado, 'completa ' + n); pagar(n, p); }
+  catch (err) { msg.textContent = err.code === 'muitos_pedidos' ? 'Muitos pedidos seguidos com este telefone. Tente mais tarde.' : 'Não conseguimos registrar agora. Tente de novo em instantes.'; }
+  finally { b.disabled = false; b.textContent = 'Fazer o pedido'; }
+});
 
 /* ---------- not in the catalogue ---------- */
 function falta(nome) {
@@ -93,7 +113,7 @@ function encomendar(nome, de) {
   evento('encomenda_abrir', nome, de);
   history.pushState({ v: 'encomenda' }, '', '/#encomenda'); mostrar('encomenda');
 }
-mascaraCPF($('e-cpf')); mascaraTel($('e-tel')); mascaraCPF($('m-cpf')); mascaraTel($('m-tel'));
+mascaraCPF($('e-cpf')); mascaraTel($('e-tel')); mascaraCPF($('k-cpf')); mascaraTel($('k-tel')); mascaraCPF($('m-cpf')); mascaraTel($('m-tel'));
 $('f-pedido').addEventListener('submit', async e => {
   e.preventDefault(); const msg = $('e-msg'); msg.textContent = '';
   const p = { homenageado: bonito($('e-hom').value), ocasiao: $('e-oca').value, idade: $('e-idade').value.trim(), ritmo: $('e-ritmo').value, tema: $('e-tema').value.trim(),
@@ -116,7 +136,7 @@ function pagar(n, p) {
   $('g-num').textContent = n;
   montarPix($('pix-pedido'), 100, 'MUMLUVS' + n, 'pix_copiar');
   const g = $('g-wa');
-  g.href = wa(`Olá! Fiz o pedido nº ${n} na MumLuvs (canção para ${p.homenageado}, ${p.ocasiao}). Segue o comprovante do Pix de R$ 100.`);
+  g.href = wa(`Olá! Fiz o pedido nº ${n} na MumLuvs (${p.ocasiao.startsWith('Versão completa') ? 'versão completa da canção de ' + p.homenageado : 'canção para ' + p.homenageado + ', ' + p.ocasiao}). Segue o comprovante do Pix de R$ 100.`);
   g.onclick = () => evento('whatsapp', p.homenageado, String(n));
   history.pushState({ v: 'pagar' }, '', '/#pagar'); mostrar('pagar');
 }
