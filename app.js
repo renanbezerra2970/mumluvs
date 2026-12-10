@@ -7,7 +7,7 @@ let CATALOGO = [], atual = null, digitado = '';
 function mostrar(v) {
   VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; });
   window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0));   /* every page opens at the top, also on the back button */
-  const a = $('audio'); if (v !== 'presente' && !a.paused) a.pause();
+  if (v !== 'presente') document.querySelectorAll('audio, video').forEach(m => m.pause());   /* leaving the song stops it */
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-ir]'); if (!a) return;
@@ -24,6 +24,9 @@ window.addEventListener('popstate', () => {
   if (r && r.musica && r.tipo !== 'parecido') return presente(r.musica, false);
   mostrar('inicio');
 });
+
+/* only one player at a time: starting the song pauses the video, and the other way round */
+document.addEventListener('play', e => document.querySelectorAll('audio, video').forEach(m => { if (m !== e.target) m.pause(); }), true);
 
 /* ---------- catalogue ---------- */
 async function carregar() {
@@ -56,7 +59,7 @@ function presente(m, empilhar = true) {
   const md = $('midia'); md.innerHTML = '';
   if (m.video_url) {
     const v = document.createElement('video'); v.src = m.video_url + '#t=2.5'; v.controls = true; v.playsInline = true; v.preload = 'metadata';
-    v.addEventListener('play', () => { a.pause(); evento('play_video', m.nome); }, { once: false });
+    v.addEventListener('play', () => evento('play_video', m.nome));
     md.appendChild(v);
   } else {
     const d = document.createElement('div'); d.className = 'disc'; d.textContent = m.nome; md.appendChild(d);
