@@ -14,7 +14,15 @@ document.addEventListener('click', e => {
   history.pushState({ v }, '', v === 'inicio' ? '/' : '/#' + v); mostrar(v);
   if (v === 'pedidos') evento('meus_pedidos_abrir');
 });
-window.addEventListener('popstate', () => { const h = location.hash.slice(1); mostrar(VIEWS.includes(h) ? h : 'inicio'); });
+/* back button: a hash is a page (#completa, #pedidos…); a name in the path (/heitor) is that song's gift page */
+const nomeDaUrl = () => { const n = decodeURIComponent(location.pathname.slice(1)).replace(/-/g, ' ').replace(/\.html$/, ''); return n && n !== 'index' ? n : ''; };
+window.addEventListener('popstate', () => {
+  const h = location.hash.slice(1);
+  if (VIEWS.includes(h)) return mostrar(h);
+  const n = nomeDaUrl(), r = n ? procurar(n, CATALOGO) : null;
+  if (r && r.musica && r.tipo !== 'parecido') return presente(r.musica, false);
+  mostrar('inicio');
+});
 
 /* ---------- catalogue ---------- */
 async function carregar() {
@@ -39,8 +47,8 @@ function buscar(nome) {
 $('f-nome').addEventListener('submit', e => { e.preventDefault(); buscar($('nome').value); });
 
 /* ---------- gift ---------- */
-function presente(m) {
-  atual = m; evento('presente', m.nome);
+function presente(m, empilhar = true) {
+  atual = m; if (empilhar) evento('presente', m.nome);
   $('p-titulo').textContent = para(m);
   $('p-texto').textContent = `Esta canção foi escrita para ${m.genero === 'm' ? 'o' : 'a'} ${m.nome}. Ouça, baixe e guarde: ela é sua.`;
   const a = $('audio'); a.src = m.audio_url;
@@ -61,7 +69,7 @@ function presente(m) {
     catch { location.href = m.audio_url; }
   };
   montarPix($('pix-doar'), 0, 'DOACAO', 'doar_copiar');
-  history.pushState({ v: 'presente' }, '', '/' + encodeURIComponent(m.nome.toLowerCase().replace(/\s+/g, '-')) + location.search);
+  if (empilhar) history.pushState({ v: 'presente' }, '', '/' + encodeURIComponent(m.nome.toLowerCase().replace(/\s+/g, '-')) + location.search);
   mostrar('presente');
 }
 $('b-compartilhar').addEventListener('click', async () => {
@@ -74,10 +82,11 @@ $('b-compartilhar').addEventListener('click', async () => {
 $('b-quero').addEventListener('click', () => completa(atual));
 
 /* ---------- full version of a catalogue song ---------- */
-function completa(m) {
-  $('k-titulo').textContent = para(m); $('k-msg').textContent = '';
+function completa(m, empilhar = true) {
+  atual = m; $('k-titulo').textContent = para(m); $('k-msg').textContent = '';
+  if (!empilhar) return mostrar('completa');
   evento('completa_abrir', m.nome);
-  history.pushState({ v: 'completa' }, '', '/#completa'); mostrar('completa');
+  history.pushState({ v: 'completa' }, '', location.pathname + '#completa'); mostrar('completa');
 }
 $('k-outras').addEventListener('click', () => encomendar('', 'completa'));
 $('f-completa').addEventListener('submit', async e => {
@@ -168,8 +177,8 @@ $('f-meus').addEventListener('submit', async e => {
   evento('visita');
   await carregar();
   const h = location.hash.slice(1);
-  const pathNome = decodeURIComponent(location.pathname.slice(1)).replace(/-/g, ' ').replace(/\.html$/, '');
-  const n = new URLSearchParams(location.search).get('n') || (pathNome && pathNome !== 'index' ? pathNome : '');
+  const n = new URLSearchParams(location.search).get('n') || nomeDaUrl();
+  if (n && h === 'completa') { const r = procurar(n, CATALOGO); if (r.musica) { presente(r.musica, false); return completa(r.musica, false); } }
   if (n) { $('nome').value = bonito(n); buscar(n); }
   else if (h === 'pedidos') mostrar('pedidos');
 })();
