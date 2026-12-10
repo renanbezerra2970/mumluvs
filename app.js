@@ -1,11 +1,12 @@
 /* MumLuvs public site: name → gift, suggestion, order, Pix, my orders. */
 const $ = id => document.getElementById(id);
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const VIEWS = ['inicio', 'presente', 'sugestao', 'falta', 'completa', 'encomenda', 'pagar', 'pedidos'];
 let CATALOGO = [], atual = null, digitado = '';
 
 function mostrar(v) {
   VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; });
-  if (v !== 'inicio') window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0));   /* every page opens at the top, also on the back button */
   const a = $('audio'); if (v !== 'presente' && !a.paused) a.pause();
 }
 document.addEventListener('click', e => {
