@@ -87,3 +87,5 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font:700 13.5px Quicksand,sans-serif;color:var(--soft)}
 .tbl{overflow-x:auto}
+dialog#saida{border:0;max-width:min(460px,calc(100vw - 32px));color:var(--ink)}
+dialog#saida::backdrop{background:rgba(58,42,32,.45);backdrop-filter:blur(3px)}
