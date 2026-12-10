@@ -89,6 +89,7 @@ function completa(m, empilhar = true) {
   history.pushState({ v: 'completa' }, '', location.pathname + '#completa'); mostrar('completa');
 }
 $('k-outras').addEventListener('click', () => encomendar('', 'completa'));
+$('m-nova').addEventListener('click', () => encomendar('', 'meus_pedidos'));
 $('f-completa').addEventListener('submit', async e => {
   e.preventDefault(); const msg = $('k-msg'); msg.textContent = '';
   const p = { homenageado: atual.nome, ocasiao: 'Versão completa (catálogo)', ritmo: 'Canção do catálogo', observacoes: $('k-obs').value.trim(),
